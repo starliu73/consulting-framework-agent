@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>咨询框架 Agent · Agent 应用诊断台</title>
+<style>
+:root{
+  --bg:#0B0F14; --surface:#131A23; --surface2:#18222E; --line:#243244;
+  --text:#E8EEF5; --muted:#8B9CB0; --dim:#5F7085;
+  --cyan:#00D4FF; --cyan-soft:rgba(0,212,255,.12);
+  --good:#3DDC97; --warn:#FFC35A; --bad:#FF7A7A;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.65;padding:24px 20px 48px}
+.wrap{max-width:1320px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{width:42px;height:42px;border-radius:12px;background:var(--cyan-soft);border:1px solid rgba(0,212,255,.35);display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:19px;font-weight:600;letter-spacing:-1px}
+h1{font-size:21px;font-weight:600;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-size:12px;color:var(--cyan);border:1px solid rgba(0,212,255,.3);background:var(--cyan-soft);padding:5px 11px;border-radius:20px}
+.badge.gray{color:var(--muted);border-color:var(--line);background:transparent}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
+.presets .lbl{color:var(--dim);font-size:12px;margin-right:4px}
+.preset{background:var(--surface);border:1px solid var(--line);color:var(--text);padding:7px 13px;border-radius:9px;cursor:pointer;font-size:12.5px;transition:.18s}
+.preset:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.panel h2{font-size:14px;font-weight:600;margin-bottom:4px}
+.panel .hint{color:var(--dim);font-size:12px;margin-bottom:18px}
+.sec{font-size:11px;letter-spacing:1.4px;color:var(--cyan);text-transform:uppercase;margin:20px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 6px}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;transition:.18s}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft)}
+textarea{resize:vertical;min-height:62px;line-height:1.5}
+select{cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.range-row{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;accent-color:var(--cyan);background:transparent}
+.range-val{min-width:34px;text-align:right;color:var(--cyan);font-size:13px;font-variant-numeric:tabular-nums}
+.btn{width:100%;margin-top:20px;background:var(--cyan);color:#04141B;border:0;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;margin-top:10px}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.small{width:auto;padding:8px 14px;font-size:12.5px;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+details{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface2)}
+summary{cursor:pointer;font-size:12.5px;color:var(--muted);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸ ";color:var(--cyan)}
+details[open] summary:before{content:"▾ "}
+details label{margin-top:12px}
+.out-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.out-head h2{margin:0}
+.status{font-size:12px;color:var(--dim)}
+.status.live{color:var(--good)}
+.stream{min-height:320px;max-height:660px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.stream::-webkit-scrollbar{width:6px}
+.stream::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.msg{background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;padding:13px 15px;margin-bottom:12px;animation:rise .38s cubic-bezier(.2,.9,.3,1.2) both}
+.msg .tag{font-size:11px;letter-spacing:.8px;color:var(--cyan);margin-bottom:7px;font-weight:600}
+.msg .body{font-size:13px;color:var(--text);line-height:1.75}
+.msg .body strong{color:var(--cyan);font-weight:600}
+.msg .body ul{margin:6px 0 0 18px}
+.msg .body li{margin:3px 0}
+.msg .body .muted{color:var(--muted)}
+.msg.ok{border-left-color:var(--good)}
+.msg.ok .tag{color:var(--good)}
+.msg.warn{border-left-color:var(--warn)}
+.msg.warn .tag{color:var(--warn)}
+.msg.bad{border-left-color:var(--bad)}
+.msg.bad .tag{color:var(--bad)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.empty{color:var(--dim);text-align:center;padding:80px 20px;font-size:13px;line-height:2}
+.empty .big{font-size:32px;color:var(--cyan);opacity:.5;display:block;margin-bottom:10px}
+.scorebar{display:flex;gap:12px;margin:10px 0 4px;flex-wrap:wrap}
+.score{flex:1;min-width:130px;background:var(--surface);border-radius:9px;padding:9px 11px}
+.score .k{font-size:11px;color:var(--muted)}
+.score .v{font-size:20px;font-weight:600;color:var(--cyan);font-variant-numeric:tabular-nums}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cyan);border-radius:3px;transition:width .6s ease}
+.report{margin-top:18px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:18px}
+.report h3{font-size:14px;margin-bottom:10px;color:var(--cyan)}
+pre.md{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.7;color:var(--muted);max-height:360px;overflow-y:auto}
+.foot{color:var(--dim);font-size:12px;margin-top:22px;text-align:center;line-height:1.9}
+.kbd{background:var(--surface2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px;color:var(--muted)}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.stream{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="mark">FA</div>
+    <div>
+      <h1>咨询框架 Agent · Agent 应用诊断台</h1>
+      <div class="sub">三层框架 × 四步主线 × 八问诊断 → 一页纸决策报告</div>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge">本地规则引擎 · 离线可用</span>
+    <span class="badge gray">结论先行 / MECE / 价值树 / 上线准入</span>
+  </div>
+</header>
+
+<div class="presets">
+  <span class="lbl">载入示例</span>
+  <button class="preset" data-preset="reconcile">供应商发票核验</button>
+  <button class="preset" data-preset="exception">供应链异常处置</button>
+  <button class="preset" data-preset="kb">内部知识问答</button>
+  <button class="preset" data-preset="memo">会议纪要与周报</button>
+  <button class="preset" data-preset="digital">全自主数字员工</button>
+</div>
+
+<div class="grid">
+  <section class="panel">
+    <h2>场景输入</h2>
+    <div class="hint">按咨询问题陈述书的方式描述一个待评估的 Agent 场景</div>
+
+    <div class="sec">01 定义问题</div>
+    <label>场景名称</label>
+    <input type="text" id="sceneName" placeholder="例：供应商发票核验与自动对账">
+    <label>要改变的是哪个决策 / 成功长什么样</label>
+    <textarea id="decision" placeholder="例：把三单匹配的例外判断从人工前置为系统初判，异常处理周期从 3 天压缩到 4 小时"></textarea>
+    <label>所属端到端流程</label>
+    <select id="process">
+      <option value="">请选择</option>
+      <option>供应链与采购</option>
+      <option>财务与对账</option>
+      <option>客户服务</option>
+      <option>销售与合同</option>
+      <option>生产制造</option>
+      <option>研发与 IT</option>
+      <option>HR 与行政</option>
+    </select>
+    <label>关键流程节点与决策点（用 / 分隔）</label>
+    <input type="text" id="nodes" placeholder="发票收讫 / 三单匹配 / 差异判定 / 付款放行">
+    <div class="row2">
+      <div>
+        <label>是否有明确业务负责人</label>
+        <select id="owner"><option value="yes">有，可调预算与跨部门资源</option><option value="no">无 / 仅 IT 牵头</option></select>
+      </div>
+      <div>
+        <label>流程是否重排</label>
+        <select id="redesign"><option value="yes">围绕人机协同重排全链</option><option value="partial">局部调整</option><option value="no">直接嵌入旧流程</option></select>
+      </div>
+    </div>
+
+    <div class="sec">02 价值与单位经济</div>
+    <div class="row2">
+      <div>
+        <label>主 KPI（只选一个）</label>
+        <select id="kpi"><option>处理周期</option><option>人工工时</option><option>差错率</option><option>一次解决率</option><option>单位成本</option></select>
+      </div>
+      <div>
+        <label>年发生量（次 / 单 / 件）</label>
+        <input type="number" id="annualVolume" min="0" placeholder="12000">
+      </div>
+    </div>
+    <div class="row2">
+      <div><label>单次节省工时（小时）</label><input type="number" id="hoursSaved" min="0" step="0.05" placeholder="0.5"></div>
+      <div><label>小时综合成本（¥）</label><input type="number" id="hourlyCost" min="0" placeholder="120"></div>
+    </div>
+    <label>可自动化覆盖率 <span id="coverageVal" class="range-val">70%</span></label>
+    <div class="range-row"><input type="range" id="coverage" min="5" max="100" value="70"></div>
+
+    <div class="sec">03 可行性与治理</div>
+    <label>数据可用性 <span id="dataVal" class="range-val">4</span></label>
+    <div class="range-row"><input type="range" id="dataReady" min="1" max="5" value="4"></div>
+    <label>系统接口成熟度 <span id="apiVal" class="range-val">4</span></label>
+    <div class="range-row"><input type="range" id="apiReady" min="1" max="5" value="4"></div>
+    <label>风险等级（越高越敏感） <span id="riskVal" class="range-val">2</span></label>
+    <div class="range-row"><input type="range" id="riskLevel" min="1" max="5" value="2"></div>
+    <div class="row2">
+      <div><label>评测集 / 金标准</label><select id="evalSet"><option value="yes">已具备</option><option value="no">尚未建立</option></select></div>
+      <div><label>权限与例外升级</label><select id="escalation"><option value="yes">已定义阈值</option><option value="no">未定义</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>全周期 TCO 核算</label><select id="tco"><option value="yes">已核算</option><option value="no">未核算</option></select></div>
+      <div><label>岗位与 SOP 重设计</label><select id="sop"><option value="yes">已完成</option><option value="no">未启动</option></select></div>
+    </div>
+
+    <button class="btn" id="runBtn">运行诊断 Agent →</button>
+    <button class="btn ghost" id="resetBtn">清空重置</button>
+
+    <details>
+      <summary>可选：接入大模型生成顾问点评</summary>
+      <label>OpenAI 兼容 Base URL</label>
+      <input type="text" id="llmBase" placeholder="https://api.example.com/v1">
+      <label>API Key</label>
+      <input type="text" id="llmKey" placeholder="sk-...">
+      <label>模型名</label>
+      <input type="text" id="llmModel" placeholder="gpt-4o-mini">
+      <div class="actions" style="margin-top:12px"><button class="btn ghost small" id="llmBtn">生成顾问点评</button></div>
+      <div class="hint" style="margin:10px 0 0">不填也能完整运行；填入后仅把结构化诊断结果发给该接口，密钥不会保存或上传。</div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="out-head">
+      <h2>Agent 诊断输出</h2>
+      <span class="status" id="status">等待输入</span>
+    </div>
+    <div class="stream" id="stream">
+      <div class="empty"><span class="big">◇</span>填好左侧场景，或先载入一个示例<br>诊断 Agent 会按「定义问题 → 议题拆解 → 验证量化 → 结论落地」逐层展开</div>
+    </div>
+    <div class="report" id="reportBox" style="display:none">
+      <h3>一页纸报告（Markdown）</h3>
+      <pre class="md" id="mdPreview"></pre>
+      <div class="actions">
+        <button class="btn ghost small" id="copyBtn">复制报告</button>
+        <button class="btn ghost small" id="downloadBtn">下载 .md</button>
+        <button class="btn ghost small" id="printBtn">打印 / 存 PDF</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="foot">
+  规则引擎基于公开方法论：MECE / 议题树 / 价值链 / 价值树 / 影响-可行性矩阵 / 7S / ADKAR / RACI / TCO / 金字塔原理<br>
+  行业校准参考 BCG Applied AI Index 2026、McKinsey agentic AI 系列、PwC 2026 AI predictions（80/20 与 10-20-70 规则）
+</div>
+</div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var PRESETS = {
+  reconcile:{sceneName:"供应商发票核验与自动对账",decision:"把三单匹配的例外判断从人工前置为系统初判，异常处理周期从 3 天压缩到 4 小时",process:"财务与对账",nodes:"发票收讫 / 三单匹配 / 差异判定 / 付款放行",owner:"yes",redesign:"partial",kpi:"处理周期",annualVolume:12000,hoursSaved:0.5,hourlyCost:120,coverage:70,dataReady:4,apiReady:4,riskLevel:2,evalSet:"yes",escalation:"yes",tco:"yes",sop:"yes"},
+  exception:{sceneName:"供应链异常自动处置与改单",decision:"让交期异常自动完成归因、权衡并生成改单建议，把异常响应从 2 天缩短到 2 小时",process:"供应链与采购",nodes:"运输预警 / 缺料归因 / 替代料评估 / 改单审批",owner:"yes",redesign:"yes",kpi:"处理周期",annualVolume:3000,hoursSaved:3,hourlyCost:150,coverage:60,dataReady:2,apiReady:2,riskLevel:4,evalSet:"no",escalation:"no",tco:"no",sop:"no"},
+  kb:{sceneName:"内部制度与产品知识问答助手",decision:"让一线人员一次问清制度口径，减少反复咨询与错误答复",process:"客户服务",nodes:"问题识别 / 知识检索 / 口径生成 / 引用溯源",owner:"yes",redesign:"partial",kpi:"一次解决率",annualVolume:40000,hoursSaved:0.15,hourlyCost:90,coverage:65,dataReady:5,apiReady:4,riskLevel:1,evalSet:"yes",escalation:"yes",tco:"yes",sop:"yes"},
+  memo:{sceneName:"会议纪要与周报自动汇总",decision:"把例会纪要与常规周报的整理工作自动化，减少行政性耗时",process:"HR 与行政",nodes:"录音转写 / 要点提炼 / 待办抽取 / 周报汇总",owner:"yes",redesign:"no",kpi:"人工工时",annualVolume:6000,hoursSaved:0.1,hourlyCost:80,coverage:80,dataReady:5,apiReady:5,riskLevel:1,evalSet:"yes",escalation:"yes",tco:"yes",sop:"yes"},
+  digital:{sceneName:"全自主数字员工（端到端无人值守）",decision:"由 Agent 全权负责跨部门决策与执行，不再设置人工审批",process:"HR 与行政",nodes:"目标设定 / 跨系统执行 / 对外沟通 / 结果评估",owner:"no",redesign:"no",kpi:"人工工时",annualVolume:500,hoursSaved:1,hourlyCost:100,coverage:30,dataReady:1,apiReady:1,riskLevel:5,evalSet:"no",escalation:"no",tco:"no",sop:"no"}
+};
+var FIELDS = ["sceneName","decision","process","nodes","owner","redesign","kpi","annualVolume","hoursSaved","hourlyCost","coverage","dataReady","apiReady","riskLevel","evalSet","escalation","tco","sop"];
+var lastReport = "";
+var lastContext = null;
+
+function num(v){ var n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; }
+function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function money(n){ return "¥" + Math.round(n).toLocaleString("zh-CN"); }
+function pct(n){ return Math.round(n) + "%"; }
+function collect(){
+  var o = {};
+  FIELDS.forEach(function(k){ o[k] = $(k).value; });
+  ["annualVolume","hoursSaved","hourlyCost","coverage","dataReady","apiReady","riskLevel"].forEach(function(k){ o[k] = num(o[k]); });
+  if(!o.sceneName.trim()) o.sceneName = "未命名 Agent 场景";
+  return o;
+}
+function applyPreset(key){
+  var p = PRESETS[key]; if(!p) return;
+  Object.keys(p).forEach(function(k){ if($(k)) $(k).value = p[k]; });
+  syncRanges();
+  $("stream").innerHTML = '<div class="empty"><span class="big">◇</span>已载入「' + esc(p.sceneName) + '」<br>点击左侧「运行诊断 Agent」开始</div>';
+  $("reportBox").style.display = "none";
+  $("status").textContent = "示例已载入"; $("status").className = "status";
+}
+function syncRanges(){
+  [["coverage","coverageVal","%"],["dataReady","dataVal",""],["apiReady","apiVal",""],["riskLevel","riskVal",""]].forEach(function(a){
+    $(a[1]).textContent = $(a[0]).value + a[2];
+  });
+}
+function clearAll(){
+  FIELDS.forEach(function(k){
+    var el = $(k);
+    if(el.tagName === "SELECT") el.selectedIndex = 0;
+    else if(el.type === "range") el.value = Math.round((Number(el.min)+Number(el.max))/2);
+    else el.value = "";
+  });
+  $("coverage").value = 70; $("dataReady").value = 4; $("apiReady").value = 4; $("riskLevel").value = 2;
+  $("annualVolume").value = ""; $("hoursSaved").value = ""; $("hourlyCost").value = "";
+  syncRanges();
+  $("stream").innerHTML = '<div class="empty"><span class="big">◇</span>填好左侧场景，或先载入一个示例<br>诊断 Agent 会按「定义问题 → 议题拆解 → 验证量化 → 结论落地」逐层展开</div>';
+  $("reportBox").style.display = "none"; $("status").textContent = "等待输入"; $("status").className = "status";
+}
+
+function diagnose(d){
+  var benefit = d.annualVolume * d.hoursSaved * d.hourlyCost * (d.coverage/100);
+  var kpiBonus = (d.kpi === "差错率" || d.kpi === "一次解决率") ? 6 : (d.kpi === "单位成本" ? 3 : 0);
+  var redesignBonus = d.redesign === "yes" ? 6 : (d.redesign === "partial" ? 2 : 0);
+  var valueScore = clamp(Math.round(30 + 25*Math.log10(1 + benefit/10000) + kpiBonus + redesignBonus), 0, 100);
+
+  var questions = [
+    {n:"要改变的是哪个决策", pass:d.decision.trim().length >= 8, fix:"用一句话写清决策与成功标准，别把「上 Agent」当目标"},
+    {n:"流程 / 节点 / 明确负责人", pass:!!d.process && d.owner === "yes", fix:"指定业务负责人并确认其可调预算与跨部门资源，避免仅 IT 牵头"},
+    {n:"流程是否围绕人机协同重排", pass:d.redesign === "yes", partial:d.redesign === "partial", fix:"重排端到端流程；只把 Agent 插进旧流程会锁死价值上限"},
+    {n:"单场景主 KPI 与基线", pass:!!d.kpi && d.annualVolume > 0, fix:"只选一个主指标，补齐年发生量、现状基线与目标值"},
+    {n:"评测集 / 金标准", pass:d.evalSet === "yes", fix:"建立金标准样例并指定签字人，否则 PoC 无法判定合格"},
+    {n:"权限边界与例外升级", pass:d.escalation === "yes", fix:"定义可调系统、允许动作、禁止动作与必须升级给人的阈值"},
+    {n:"全周期 TCO 核算", pass:d.tco === "yes", fix:"按「每完成一个工作流」核算 token、集成、评测、监控与模型切换成本"},
+    {n:"岗位与 SOP 重设计", pass:d.sop === "yes", fix:"把角色从执行转监督，同步改绩效口径、晋升标准与 SOP"}
+  ];
+  var passed = questions.filter(function(q){ return q.pass; }).length;
+  var feasibility = clamp(Math.round(d.dataReady*4 + d.apiReady*4 + (6-d.riskLevel)*4 + (passed/8)*25 + (d.redesign==="yes"?10:(d.redesign==="partial"?5:0)) + 5), 0, 100);
+
+  var highV = valueScore >= 55, highF = feasibility >= 60;
+  var quadrant = highV && highF ? "速赢区 · 先做" : highV && !highF ? "重构区 · 二期" : !highV && highF ? "顺手做 · 别立项" : "禁区 · 别碰";
+  var verdict = highV && highF
+    ? "建议立即启动，先做 12 周速赢，用可量化结果换取后续预算"
+    : highV && !highF
+    ? "价值成立但暂不具备落地条件：先补数据与治理底座，二期再上"
+    : !highV && highF
+    ? "技术容易但价值有限：可作为工具顺手提供，不建议单独立项"
+    : "价值与可行性双低：建议暂缓或重新定义问题";
+  return {benefit:benefit,valueScore:valueScore,feasibility:feasibility,questions:questions,passed:passed,highV:highV,highF:highF,quadrant:quadrant,verdict:verdict};
+}
+
+function buildReport(d, r){
+  var today = new Date().toLocaleDateString("zh-CN");
+  var gaps = r.questions.filter(function(q){ return !q.pass; });
+  var nodes = (d.nodes || "流程节点待补充").split(/[\/、,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var lines = [];
+  lines.push("# Agent 应用诊断报告 · " + d.sceneName);
+  lines.push("");
+  lines.push("生成日期：" + today + " ｜ 诊断引擎：咨询框架 Agent（三层框架 × 四步主线 × 八问）");
+  lines.push("");
+  lines.push("## 结论先行");
+  lines.push("");
+  lines.push("**" + r.verdict + "。** 本场景定位于「" + r.quadrant + "」，业务价值 " + r.valueScore + "/100，落地可行性 " + r.feasibility + "/100，八问就绪度 " + r.passed + "/8。");
+  lines.push("");
+  lines.push("## 一、问题陈述（SCQA）");
+  lines.push("");
+  lines.push("- 情境：" + (d.process || "待明确") + " 端到端流程，年发生量约 " + Math.round(d.annualVolume).toLocaleString("zh-CN") + " 次");
+  lines.push("- 冲突：" + (d.decision.trim() || "决策目标尚未定义"));
+  lines.push("- 疑问：是否值得投入 Agent，以及先做哪个场景");
+  lines.push("- 答案：" + r.verdict);
+  lines.push("");
+  lines.push("## 二、价值测算（价值树）");
+  lines.push("");
+  lines.push("年化收益 = 年发生量 × 单次节省工时 × 小时综合成本 × 可自动化覆盖率");
+  lines.push("");
+  lines.push("= " + Math.round(d.annualVolume).toLocaleString("zh-CN") + " × " + d.hoursSaved + " h × " + money(d.hourlyCost) + " × " + pct(d.coverage));
+  lines.push("");
+  lines.push("**≈ " + money(r.benefit) + " / 年**（" + (d.kpi || "主 KPI") + " 为主指标）");
+  lines.push("");
+  lines.push("覆盖率敏感性：±10 个百分点约 " + money(d.annualVolume*d.hoursSaved*d.hourlyCost*0.1) + " / 年。建议同时跟踪质量类指标，避免只优化工时。");
+  lines.push("");
+  lines.push("## 三、四象限定位");
+  lines.push("");
+  lines.push("| 维度 | 得分 | 判定 |");
+  lines.push("|---|---|---|");
+  lines.push("| 业务价值 | " + r.valueScore + " | " + (r.highV ? "高" : "低") + " |");
+  lines.push("| 落地可行性 | " + r.feasibility + " | " + (r.highF ? "高" : "低") + " |");
+  lines.push("| 象限 | " + r.quadrant + " | — |");
+  lines.push("");
+  lines.push("## 四、八问诊断");
+  lines.push("");
+  lines.push("| # | 诊断项 | 结果 | 待补动作 |");
+  lines.push("|---|---|---|---|");
+  r.questions.forEach(function(q,i){ lines.push("| " + (i+1) + " | " + q.n + " | " + (q.pass ? "通过" : "缺口") + " | " + (q.pass ? "—" : q.fix) + " |"); });
+  lines.push("");
+  lines.push("## 五、议题树 / MECE 场景拆解");
+  lines.push("");
+  lines.push("目标流程：" + (d.process || "待明确"));
+  lines.push("");
+  nodes.forEach(function(n,i){ lines.push("- 节点 " + (i+1) + " · " + n + " → 决策点 / 数据输入 / 系统接口 / 例外条件 四项逐一确认"); });
+  lines.push("");
+  lines.push("拆解纪律：同一层互斥且完全穷尽；每个叶子绑定一个可验证假设与一个数据源。");
+  lines.push("");
+  lines.push("## 六、12 周路线图");
+  lines.push("");
+  lines.push("| 周次 | 动作 | 交付物 |");
+  lines.push("|---|---|---|");
+  lines.push("| W1-2 | 锁定业务结果、基线测量、确认负责人 | 问题陈述书、KPI 基线 |");
+  lines.push("| W3-4 | 数据可用性与接口盘点、流程 As-Is / To-Be | 目标流程图、数据清单 |");
+  lines.push("| W5-8 | 单场景 PoC + 评测集建设 | 金标准样例、评测报告 |");
+  lines.push("| W9-10 | 护栏、权限、例外升级、可观测性内置 | 上线准入清单 |");
+  lines.push("| W11-12 | 小流量上线、岗位与 SOP 重设计、复盘 | 运行看板、复盘纪要 |");
+  if(gaps.length){ lines.push(""); lines.push("> 当前有 " + gaps.length + " 项缺口，路线图 W1-4 需优先补齐：" + gaps.map(function(q){ return q.n; }).join("、") + "。"); }
+  lines.push("");
+  lines.push("## 七、上线准入清单（治理内置）");
+  lines.push("");
+  ["Agent 身份与人类责任人已登记","允许 / 禁止动作与数据范围已声明","风险分级与人工审批阈值已配置","评测集通过率达标且有签字人","日志可还原「看到什么 → 决定什么 → 调用了什么」","单位工作流成本与预算告警已上线","例外升级与一键停用开关可用","岗位、绩效口径与 SOP 已同步更新"].forEach(function(x){ lines.push("- [ ] " + x); });
+  lines.push("");
+  lines.push("## 八、框架使用对照");
+  lines.push("");
+  lines.push("| 框架 | 本报告中的用途 |");
+  lines.push("|---|---|");
+  lines.push("| 议题树 / MECE | 场景与流程节点拆解 |");
+  lines.push("| 价值链 / 端到端流程 | 判断补一段还是重排全链 |");
+  lines.push("| 价值树 / ROI | 年化收益与单位经济 |");
+  lines.push("| 影响-可行性矩阵 | 四象限定位与优先级 |");
+  lines.push("| 7S / ADKAR / RACI | 八问中的组织与权责诊断 |");
+  lines.push("| TCO / 风险矩阵 | 上线准入清单 |");
+  lines.push("| 金字塔 / SCQA | 结论先行与汇报故事线 |");
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+  lines.push("备注：评分为规则引擎的相对刻度，用于排序与对齐讨论，不替代财务测算与合规评审。行业校准参考 BCG Applied AI Index 2026、McKinsey agentic AI 系列、PwC 2026 AI predictions。");
+  return lines.join("\n");
+}
+
+function pushMsg(tag, html, tone, delay){
+  var el = document.createElement("div");
+  el.className = "msg" + (tone ? " " + tone : "");
+  el.style.animationDelay = delay + "ms";
+  el.innerHTML = '<div class="tag">' + esc(tag) + '</div><div class="body">' + html + '</div>';
+  $("stream").appendChild(el);
+  return el;
+}
+function listHtml(arr){ return "<ul>" + arr.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
+
+function run(){
+  var d = collect(), r = diagnose(d);
+  var report = buildReport(d, r);
+  lastReport = report; lastContext = {d:d,r:r};
+  var stream = $("stream");
+  stream.innerHTML = "";
+  $("status").textContent = "诊断中 · 四步主线"; $("status").className = "status live";
+
+  var steps = [];
+  steps.push(["结论先行 · 金字塔原理", "<strong>" + esc(r.verdict) + "</strong><div class='muted'>定位：" + esc(r.quadrant) + "。以下按「拆解 → 验证 → 落地」逐层给出依据。</div>", r.highV&&r.highF ? "ok" : (r.highV ? "warn" : "bad")]);
+  steps.push(["01 四象限定位 · 影响-可行性矩阵",
+    "<div class='scorebar'><div class='score'><div class='k'>业务价值</div><div class='v'>" + r.valueScore + "</div><div class='bar'><i style='width:" + r.valueScore + "%'></i></div></div>" +
+    "<div class='score'><div class='k'>落地可行性</div><div class='v'>" + r.feasibility + "</div><div class='bar'><i style='width:" + r.feasibility + "%'></i></div></div>" +
+    "<div class='score'><div class='k'>八问就绪度</div><div class='v'>" + r.passed + "/8</div><div class='bar'><i style='width:" + (r.passed/8*100) + "%'></i></div></div></div>" +
+    "<div class='muted'>高价值阈值 55，高可行性阈值 60。可行性由数据、接口、风险、治理完备度与流程重排共同决定；技术只占其中一小部分。</div>", ""]);
+  steps.push(["02 验证量化 · 价值树 / ROI",
+    "年化收益 = " + Math.round(d.annualVolume).toLocaleString("zh-CN") + " 次 × " + d.hoursSaved + " h × " + money(d.hourlyCost) + " × " + pct(d.coverage) + " = <strong>" + money(r.benefit) + " / 年</strong>" +
+    "<div class='muted'>主 KPI：" + esc(d.kpi) + "。覆盖率每变动 10 个百分点，收益约变动 " + money(d.annualVolume*d.hoursSaved*d.hourlyCost*0.1) + "。提醒：工时之外必须绑一个质量指标。</div>", ""]);
+  var gaps = r.questions.filter(function(q){ return !q.pass; });
+  steps.push(["03 八问诊断 · 7S / ADKAR / RACI",
+    "通过 <strong>" + r.passed + "/8</strong>。" + (gaps.length ? "关键缺口：" + esc(gaps.slice(0,3).map(function(q){ return q.n; }).join("、")) : "治理条件齐备，可直接进入 PoC。") +
+    listHtml(r.questions.map(function(q,i){ return (q.pass ? "✓ " : "✗ ") + (i+1) + " " + q.n + (q.pass ? "" : " — " + q.fix); })), gaps.length > 3 ? "warn" : "ok"]);
+  var nodes = (d.nodes || "流程节点待补充").split(/[\/、,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var tree = ["目标流程：" + (d.process || "待明确")].concat(nodes.map(function(n,i){ return "节点 " + (i+1) + " · " + n + " → 决策点 / 数据输入 / 系统接口 / 例外条件"; }));
+  tree.push("拆解纪律：同层 MECE，每个叶子绑定一个可验证假设与一个数据源");
+  steps.push(["04 议题拆解 · 议题树 / MECE", listHtml(tree), ""]);
+  steps.push(["05 结论落地 · 12 周路线图", listHtml([
+    "W1-2 锁定业务结果与 KPI 基线，确认业务负责人",
+    "W3-4 数据与接口盘点，输出 As-Is / To-Be 流程图",
+    "W5-8 单场景 PoC 与评测集建设",
+    "W9-10 护栏、权限、例外升级、可观测性内置",
+    "W11-12 小流量上线、岗位与 SOP 重设计、复盘"
+  ].concat(gaps.length ? ["优先补齐缺口：" + gaps.map(function(q){ return q.n; }).join("、")] : [])), ""]);
+  steps.push(["06 上线准入 · TCO / 风险矩阵", listHtml([
+    "Agent 身份、人类责任人、允许与禁止动作已登记",
+    "风险分级与人工审批阈值已配置，护栏写进运行时",
+    "评测集通过率有签字人，日志可还原全过程",
+    "单位工作流成本、预算告警、一键停用开关可用"
+  ]), ""]);
+  steps.push(["07 汇报故事线 · SCQA",
+    "<strong>S</strong> " + esc(d.process || "该流程") + " 年发生约 " + Math.round(d.annualVolume).toLocaleString("zh-CN") + " 次；<strong>C</strong> " + esc((d.decision || "现有处理方式依赖人工").slice(0,60)) + "；<strong>Q</strong> 是否值得投入 Agent；<strong>A</strong> " + esc(r.verdict) + "。", "ok"]);
+
+  steps.forEach(function(s,i){ setTimeout(function(){ pushMsg(s[0], s[1], s[2], 0); }, 110*i); });
+  setTimeout(function(){
+    $("mdPreview").textContent = report;
+    $("reportBox").style.display = "block";
+    $("status").textContent = "诊断完成 · " + r.passed + "/8 就绪";
+    $("status").className = "status live";
+    stream.scrollTop = stream.scrollHeight;
+  }, 110*steps.length + 60);
+}
+
+function copyReport(){
+  if(!lastReport) return;
+  navigator.clipboard.writeText(lastReport).then(function(){ $("copyBtn").textContent = "已复制 ✓"; setTimeout(function(){ $("copyBtn").textContent = "复制报告"; },1600); })
+  .catch(function(){ $("copyBtn").textContent = "复制失败，请手动选中"; });
+}
+function downloadReport(){
+  if(!lastReport) return;
+  var name = (lastContext.d.sceneName || "Agent场景").replace(/[\\/:*?"<>|]/g,"_");
+  var blob = new Blob([lastReport], {type:"text/markdown;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Agent场景诊断报告_" + name + ".md";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function llmReview(){
+  var base = $("llmBase").value.trim().replace(/\/$/,""), key = $("llmKey").value.trim(), model = $("llmModel").value.trim() || "gpt-4o-mini";
+  if(!base || !key){ pushMsg("模型接入", "请填写 Base URL 与 API Key；不填也可完整使用本地规则引擎。", "warn", 0); return; }
+  if(!lastContext){ pushMsg("模型接入", "请先运行一次诊断，再把结构化结果交给模型点评。", "warn", 0); return; }
+  var btn = $("llmBtn"); btn.textContent = "生成中…"; btn.disabled = true;
+  var r = lastContext.r, d = lastContext.d;
+  var payload = {model:model, messages:[
+    {role:"system", content:"你是一位有 20 年经验的战略与供应链咨询合伙人，服务对象是资深管理者。说话直接、有判断、不客套，不用套话和空泛建议。只给 3 条最关键的顾问点评，每条不超过 60 字，指向具体动作。"},
+    {role:"user", content:"场景：" + d.sceneName + "；目标：" + d.decision + "；流程：" + d.process + "；价值分：" + r.valueScore + "；可行性分：" + r.feasibility + "；象限：" + r.quadrant + "；八问缺口：" + r.questions.filter(function(q){return !q.pass;}).map(function(q){return q.n;}).join("、") + "；年化收益：" + Math.round(r.benefit) + " 元。"}
+  ], temperature:0.4};
+  fetch(base + "/chat/completions", {method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer " + key}, body:JSON.stringify(payload)})
+  .then(function(res){ return res.json().then(function(j){ if(!res.ok) throw new Error(j.error && j.error.message || ("HTTP " + res.status)); return j; }); })
+  .then(function(j){
+    var txt = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    pushMsg("顾问点评 · 模型增强", txt ? txt.replace(/\n/g,"<br>") : "模型未返回内容。", "ok", 0);
+  })
+  .catch(function(e){ pushMsg("模型接入", "调用失败：" + esc(e.message) + "。本地诊断结果不受影响。", "warn", 0); })
+  .finally(function(){ btn.textContent = "生成顾问点评"; btn.disabled = false; });
+}
+
+document.querySelectorAll(".preset").forEach(function(b){ b.addEventListener("click", function(){ applyPreset(b.dataset.preset); }); });
+["coverage","dataReady","apiReady","riskLevel"].forEach(function(k){ $(k).addEventListener("input", syncRanges); });
+$("runBtn").addEventListener("click", run);
+$("resetBtn").addEventListener("click", clearAll);
+$("copyBtn").addEventListener("click", copyReport);
+$("downloadBtn").addEventListener("click", downloadReport);
+$("printBtn").addEventListener("click", function(){ window.print(); });
+$("llmBtn").addEventListener("click", llmReview);
+syncRanges();
+</script>
+</body>
+</html>
